@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soul Local — AI Image Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;circle cx='50' cy='50' r='42' fill='%23d8ff3e'/&gt;&lt;/svg&gt;">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">SOUL<em>·LOCAL</em></span>
+    </div>
+    <div class="backend-pill" id="backend-pill" title="Active generation engine">…</div>
+  </header>
+
+  <main class="layout">
+    <!-- ============ Left: settings panel ============ -->
+    <aside class="panel">
+      <section class="control">
+        <label class="control-label">Aspect ratio</label>
+        <div class="chip-row" id="aspect-row"></div>
+      </section>
+
+      <section class="control">
+        <label class="control-label">Quality</label>
+        <div class="chip-row" id="quality-row"></div>
+      </section>
+
+      <section class="control">
+        <label class="control-label">Images per generation <span id="batch-value" class="value-badge">2</span></label>
+        <input type="range" id="batch" min="1" max="4" step="1" value="2">
+      </section>
+
+      <section class="control">
+        <label class="control-label toggle-label">
+          Enhance prompt
+          <span class="toggle">
+            <input type="checkbox" id="enhance" checked>
+            <span class="toggle-track"></span>
+          </span>
+        </label>
+        <p class="hint">Adds curated quality descriptors to your prompt.</p>
+      </section>
+
+      <section class="control">
+        <label class="control-label">Seed <span class="hint-inline">(blank = random)</span></label>
+        <input type="number" id="seed" class="text-input" placeholder="e.g. 42" min="0">
+        <p class="hint">Reuse a seed to keep the same character across styles.</p>
+      </section>
+
+      <section class="control">
+        <label class="control-label">Image reference</label>
+        <div id="ref-drop" class="ref-drop">
+          <input type="file" id="ref-input" accept="image/*" hidden>
+          <span id="ref-drop-text">Click or drop an image<br>for image-to-image</span>
+          <img id="ref-preview" hidden alt="reference preview">
+          <button id="ref-clear" class="ref-clear" hidden title="Remove reference">✕</button>
+        </div>
+        <div id="strength-wrap" hidden>
+          <label class="control-label">Creativity <span id="strength-value" class="value-badge">0.65</span></label>
+          <input type="range" id="strength" min="0.1" max="1" step="0.05" value="0.65">
+        </div>
+      </section>
+    </aside>
+
+    <!-- ============ Center: prompt, presets, results ============ -->
+    <section class="stage">
+      <div class="prompt-card">
+        <textarea id="prompt" rows="3" placeholder="Describe your image… e.g. a woman in a silver puffer jacket crossing a rainy street"></textarea>
+        <div class="prompt-actions">
+          <span id="selected-preset-label" class="preset-tag">No Style</span>
+          <button id="generate" class="generate-btn">Generate</button>
+        </div>
+      </div>
+
+      <h2 class="section-title">Styles</h2>
+      <div class="preset-strip" id="preset-strip"></div>
+
+      <h2 class="section-title">Results <span id="job-status" class="job-status"></span></h2>
+      <div class="results-grid" id="results"></div>
+
+      <h2 class="section-title">History</h2>
+      <div class="history-list" id="history"></div>
+    </section>
+  </main>
+
+  <div id="lightbox" class="lightbox" hidden>
+    <img id="lightbox-img" alt="">
+    <div class="lightbox-meta" id="lightbox-meta"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

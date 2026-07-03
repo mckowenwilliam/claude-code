@@ -1,0 +1,5 @@
+# Core app — always required
+fastapi>=0.110
+uvicorn>=0.29
+pillow>=10.0
+requests>=2.31

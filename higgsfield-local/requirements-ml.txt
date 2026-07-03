@@ -1,0 +1,10 @@
+# Optional: in-process Stable Diffusion via Hugging Face diffusers.
+# Install these to generate real AI images fully locally:
+#   pip install -r requirements-ml.txt
+# On machines with an NVIDIA GPU, install the matching CUDA build of torch
+# first (see https://pytorch.org/get-started/locally/).
+torch>=2.2
+diffusers>=0.27
+transformers>=4.38
+accelerate>=0.27
+safetensors>=0.4
