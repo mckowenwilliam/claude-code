@@ -1,0 +1,359 @@
+<title>Congress Trading Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  .ctd {
+    --page: #f9f9f7; --surface: #fcfcfb;
+    --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+    --dem: #2a78d6; --rep: #e34948; --ind: #eda100;
+    --accent: #2a78d6; --up: #006300; --down: #d03b3b;
+    color: var(--ink);
+    background: var(--page);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; padding: 28px 20px 48px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .ctd {
+      --page: #0d0d0d; --surface: #1a1a19;
+      --ink: #ffffff; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+      --dem: #3987e5; --rep: #e66767; --ind: #c98500;
+      --accent: #3987e5; --up: #0ca30c; --down: #e66767;
+    }
+  }
+  :root[data-theme="light"] .ctd {
+    --page: #f9f9f7; --surface: #fcfcfb;
+    --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+    --dem: #2a78d6; --rep: #e34948; --ind: #eda100;
+    --accent: #2a78d6; --up: #006300; --down: #d03b3b;
+  }
+  :root[data-theme="dark"] .ctd {
+    --page: #0d0d0d; --surface: #1a1a19;
+    --ink: #ffffff; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+    --dem: #3987e5; --rep: #e66767; --ind: #c98500;
+    --accent: #3987e5; --up: #0ca30c; --down: #e66767;
+  }
+  .ctd * { box-sizing: border-box; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .ctd h1 { font-size: 26px; font-weight: 650; margin: 0 0 4px; letter-spacing: -.02em; }
+  .ctd h2 { font-size: 18px; font-weight: 650; margin: 0 0 2px; letter-spacing: -.01em; }
+  .ctd h3 { font-size: 14px; font-weight: 650; margin: 0 0 10px; }
+  .sub { color: var(--ink2); font-size: 14px; margin: 0 0 24px; }
+  .sub a, .foot a { color: var(--accent); text-decoration: none; }
+  .sub a:hover, .foot a:hover { text-decoration: underline; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 28px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 24px; font-weight: 650; letter-spacing: -.01em; margin-top: 2px; }
+  .kpi .d { font-size: 12px; color: var(--ink2); margin-top: 1px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 16px; margin-bottom: 22px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 840px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid2 .card { margin-bottom: 0; }
+
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink2); margin: 8px 0 12px; flex-wrap: wrap; }
+  .legend .k { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .hchart { margin: 6px 0 4px; }
+  .hrow { display: grid; grid-template-columns: 200px 1fr 78px; align-items: center; gap: 10px; padding: 1px 0; border-radius: 6px; outline: none; }
+  .hrow:hover, .hrow:focus-visible { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .hrow:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  @media (max-width: 640px) { .hrow { grid-template-columns: 118px 1fr 70px; } }
+  .hlabel { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+  .hlabel .tag { color: var(--muted); font-size: 11.5px; margin-left: 5px; }
+  .htrack { position: relative; height: 22px; display: flex; align-items: center; border-left: 1px solid var(--axis); }
+  .hbar { height: 18px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .hval { font-size: 12.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+  .cols { display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--axis); margin-top: 14px; }
+  .col { flex: 1; display: flex; align-items: flex-end; height: 100%; border-radius: 6px 6px 0 0; outline: none; }
+  .col:hover, .col:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .col:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .col i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .xlabels { display: flex; gap: 3px; margin-top: 6px; }
+  .xlabels span { flex: 1; font-size: 10.5px; color: var(--muted); text-align: center; white-space: nowrap; }
+
+  .scroll-x { overflow-x: auto; }
+  .ctd table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; color: inherit; font-family: inherit; }
+  .ctd th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  .ctd td { padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  .ctd tr:last-child td { border-bottom: none; }
+  .ctd th.num, .ctd td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ctd td.dim, .ctd span.dim { color: var(--ink2); }
+  .pos { color: var(--up); } .neg { color: var(--down); }
+  .pdot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: baseline; }
+  .party-D { background: var(--dem); } .party-R { background: var(--rep); } .party-I { background: var(--ind); }
+  .latechip { color: var(--down); font-weight: 600; }
+
+  .tooltip { position: absolute; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    padding: 8px 11px; font-size: 12.5px; line-height: 1.45; max-width: 280px; display: none; }
+  .tooltip b { font-weight: 650; }
+  .tooltip .dim { color: var(--ink2); }
+
+  .foot { color: var(--ink2); font-size: 13px; margin-top: 30px; border-top: 1px solid var(--grid); padding-top: 16px; }
+  .foot ul { margin: 8px 0 0; padding-left: 20px; }
+  .foot li { margin-bottom: 5px; }
+</style>
+
+<div class="ctd">
+  <div class="wrap">
+    <h1>Congress Trading Dashboard</h1>
+    <p class="sub" id="subtitle"></p>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <h2>Highest-performing members</h2>
+      <p class="note" id="members-note"></p>
+      <div class="legend">
+        <span class="k"><span class="swatch party-D"></span>Democrat</span>
+        <span class="k"><span class="swatch party-R"></span>Republican</span>
+        <span class="k"><span class="swatch party-I"></span>Independent</span>
+      </div>
+      <div class="hchart" id="members-chart"></div>
+      <div class="scroll-x"><table id="members-table"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Highest-performing stocks</h2>
+      <p class="note" id="stocks-note"></p>
+      <div class="hchart" id="stocks-chart"></div>
+      <div class="scroll-x"><table id="stocks-table"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Trading activity by month</h2>
+      <p class="note">Disclosed transactions by sitting members, trailing 24 months. Hover a column for buys, sells, and estimated volume. Recent months understate activity — disclosures arrive up to 45 days (or more) after the trade.</p>
+      <div id="monthly-chart"></div>
+    </section>
+
+    <h2 style="margin: 26px 0 12px">Noteworthy activity</h2>
+    <div class="grid2">
+      <section class="card">
+        <h3>Largest trades — last 90 days</h3>
+        <div class="scroll-x"><table id="largest-table"></table></div>
+      </section>
+      <section class="card">
+        <h3>Consensus buys — last 180 days</h3>
+        <p class="note">Tickers bought by the most distinct members.</p>
+        <div class="scroll-x"><table id="consensus-table"></table></div>
+      </section>
+      <section class="card">
+        <h3>Worst STOCK Act violations</h3>
+        <p class="note">Trades disclosed longest past the 45-day deadline.</p>
+        <div class="scroll-x"><table id="late-table"></table></div>
+      </section>
+      <section class="card">
+        <h3>Most active traders — last 90 days</h3>
+        <div class="scroll-x"><table id="active-table"></table></div>
+      </section>
+    </div>
+
+    <footer class="foot" id="foot"></footer>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+</div>
+
+<script>
+const DATA = /*__ANALYSIS_JSON__*/null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtInt = (n) => n.toLocaleString("en-US");
+const fmtMoney = (n) => {
+  const a = Math.abs(n);
+  if (a >= 1e9) return "$" + (n / 1e9).toFixed(1) + "B";
+  if (a >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M";
+  if (a >= 1e3) return "$" + Math.round(n / 1e3) + "K";
+  return "$" + Math.round(n);
+};
+const fmtPct = (n) => (n > 0 ? "+" : "") + n.toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 }) + "%";
+const pctCls = (n) => (n >= 0 ? "pos" : "neg");
+const seat = (m) => `${m.party}–${m.state} ${m.chamber === "senate" ? "Sen." : "Rep."}`;
+const pdot = (p) => `<span class="pdot party-${p}"></span>`;
+const partyColor = (p) => ({ D: "var(--dem)", R: "var(--rep)", I: "var(--ind)" }[p] || "var(--accent)");
+const fmtDate = (d) => d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+
+// --- tooltip -----------------------------------------------------------------
+const tip = $("tooltip");
+function bindTip(el, html) {
+  el.addEventListener("mousemove", (e) => {
+    tip.innerHTML = html;
+    tip.style.display = "block";
+    const w = tip.offsetWidth, sw = document.documentElement.clientWidth;
+    let x = e.pageX + 14;
+    if (x + w > sw + window.scrollX - 12) x = e.pageX - w - 14;
+    tip.style.left = Math.max(4, x) + "px";
+    tip.style.top = (e.pageY + 12) + "px";
+  });
+  el.addEventListener("mouseleave", () => (tip.style.display = "none"));
+  el.addEventListener("focus", () => {
+    tip.innerHTML = html;
+    tip.style.display = "block";
+    const r = el.getBoundingClientRect();
+    tip.style.left = (r.left + window.scrollX + 8) + "px";
+    tip.style.top = (r.bottom + window.scrollY + 6) + "px";
+  });
+  el.addEventListener("blur", () => (tip.style.display = "none"));
+}
+
+// --- horizontal bar chart ------------------------------------------------------
+function hbars(container, rows, opts) {
+  const max = Math.max(...rows.map(opts.value));
+  for (const r of rows) {
+    const v = opts.value(r);
+    const row = document.createElement("div");
+    row.className = "hrow";
+    row.tabIndex = 0;
+    row.innerHTML =
+      `<span class="hlabel">${opts.label(r)}</span>` +
+      `<span class="htrack"><span class="hbar" style="width:${Math.max(0, (v / max) * 100)}%;background:${opts.color(r)}"></span></span>` +
+      `<span class="hval">${fmtPct(v)}</span>`;
+    bindTip(row, opts.tip(r));
+    container.appendChild(row);
+  }
+}
+
+function render() {
+  const M = DATA.meta;
+
+  $("subtitle").innerHTML =
+    `Stock &amp; asset trades disclosed under the STOCK Act by sitting U.S. senators and representatives. ` +
+    `Transactions through <b>${fmtDate(M.data_through)}</b>, filings through ${fmtDate(M.filings_through)}.`;
+
+  // KPIs
+  const kpis = [
+    ["Members trading", fmtInt(M.members_trading), `of ${M.sitting_total} sitting`],
+    ["Disclosed trades", fmtInt(M.total_trades), "since 2012"],
+    ["Est. volume", fmtMoney(M.est_volume), "range midpoints"],
+    ["Return-scored buys", fmtInt(M.scored_buys), "price join available"],
+    ["Late filings", M.late_pct + "%", `${fmtInt(M.late_count)} past 45-day deadline`],
+    ["Data through", fmtDate(M.data_through).replace(", " + M.data_through.slice(0,4), ""), M.data_through.slice(0, 4)],
+  ];
+  $("kpis").innerHTML = kpis
+    .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`)
+    .join("");
+
+  // ---- members ----
+  $("members-note").textContent =
+    `Ranked by excess return vs. the market on disclosed purchases, weighted by trade size ` +
+    `(${DATA.members_qualifying} members qualify with ≥${M.min_scored_buys_member} return-scored buys). ` +
+    `Returns measured from each purchase date to the latest price.`;
+  hbars($("members-chart"), DATA.members.slice(0, 12), {
+    value: (r) => r.w_excess,
+    color: (r) => partyColor(r.party),
+    label: (r) => `${esc(r.name)}<span class="tag">${seat(r)}</span>`,
+    tip: (r) =>
+      `<b>${esc(r.name)}</b> <span class="dim">(${seat(r)})</span><br>` +
+      `Weighted excess return: <b>${fmtPct(r.w_excess)}</b><br>` +
+      `Avg return ${fmtPct(r.avg_ret)} · avg excess ${fmtPct(r.avg_excess)}<br>` +
+      `<span class="dim">${r.scored_buys} scored buys · ${fmtInt(r.trades)} trades · ${fmtMoney(r.est_volume)} est. volume</span>`,
+  });
+  $("members-table").innerHTML =
+    `<tr><th>Member</th><th>Seat</th><th class="num">Scored buys</th><th class="num">Avg return</th><th class="num">Avg excess</th><th class="num">Wtd excess</th><th class="num">All trades</th><th class="num">Est. volume</th></tr>` +
+    DATA.members.map((r) =>
+      `<tr><td>${pdot(r.party)}${esc(r.name)}</td><td class="dim">${seat(r)}</td>` +
+      `<td class="num">${r.scored_buys}</td><td class="num ${pctCls(r.avg_ret)}">${fmtPct(r.avg_ret)}</td>` +
+      `<td class="num ${pctCls(r.avg_excess)}">${fmtPct(r.avg_excess)}</td><td class="num ${pctCls(r.w_excess)}"><b>${fmtPct(r.w_excess)}</b></td>` +
+      `<td class="num">${fmtInt(r.trades)}</td><td class="num">${fmtMoney(r.est_volume)}</td></tr>`
+    ).join("");
+
+  // ---- stocks ----
+  $("stocks-note").textContent =
+    `Average return vs. the market across all sitting-member purchases of each ticker, from each purchase date to the latest price ` +
+    `(${DATA.stocks_qualifying} tickers qualify with ≥${M.min_scored_buys_ticker} scored buys by ≥${M.min_members_ticker} members). Long-held positions compound the most.`;
+  hbars($("stocks-chart"), DATA.stocks.slice(0, 12), {
+    value: (r) => r.avg_excess,
+    color: () => "var(--accent)",
+    label: (r) => `<b>${esc(r.ticker)}</b><span class="tag">${esc(r.asset.length > 22 ? r.asset.slice(0, 21) + "…" : r.asset)}</span>`,
+    tip: (r) =>
+      `<b>${esc(r.ticker)}</b> <span class="dim">${esc(r.asset)}</span><br>` +
+      `Avg excess return: <b>${fmtPct(r.avg_excess)}</b> · avg return ${fmtPct(r.avg_ret)}<br>` +
+      `<span class="dim">${r.scored_buys} buys by ${r.members} members · ${fmtMoney(r.est_volume)} est. · median hold ${(r.median_hold_days / 365).toFixed(1)}y</span>`,
+  });
+  $("stocks-table").innerHTML =
+    `<tr><th>Ticker</th><th>Company</th><th class="num">Buys</th><th class="num">Members</th><th class="num">Avg return</th><th class="num">Avg excess</th><th class="num">Median hold</th><th class="num">Est. buy volume</th></tr>` +
+    DATA.stocks.map((r) =>
+      `<tr><td><b>${esc(r.ticker)}</b></td><td class="dim">${esc(r.asset.length > 34 ? r.asset.slice(0, 33) + "…" : r.asset)}</td>` +
+      `<td class="num">${r.scored_buys}</td><td class="num">${r.members}</td>` +
+      `<td class="num ${pctCls(r.avg_ret)}">${fmtPct(r.avg_ret)}</td><td class="num ${pctCls(r.avg_excess)}"><b>${fmtPct(r.avg_excess)}</b></td>` +
+      `<td class="num">${(r.median_hold_days / 365).toFixed(1)}y</td><td class="num">${fmtMoney(r.est_volume)}</td></tr>`
+    ).join("");
+
+  // ---- monthly ----
+  const months = DATA.monthly;
+  const maxT = Math.max(...months.map((m) => m.trades));
+  const cols = document.createElement("div");
+  cols.className = "cols";
+  for (const m of months) {
+    const c = document.createElement("div");
+    c.className = "col";
+    c.tabIndex = 0;
+    c.innerHTML = `<i style="height:${(m.trades / maxT) * 100}%"></i>`;
+    const label = new Date(m.month + "-01T00:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    bindTip(c, `<b>${label}</b><br>${fmtInt(m.trades)} trades <span class="dim">(${fmtInt(m.buys)} buys, ${fmtInt(m.sells)} sells)</span><br><span class="dim">${fmtMoney(m.volume)} est. volume</span>`);
+    cols.appendChild(c);
+  }
+  const xl = document.createElement("div");
+  xl.className = "xlabels";
+  xl.innerHTML = months.map((m, i) =>
+    `<span>${i % 4 === 0 ? new Date(m.month + "-01T00:00:00").toLocaleDateString("en-US", { month: "short", year: "2-digit" }) : ""}</span>`
+  ).join("");
+  $("monthly-chart").append(cols, xl);
+
+  // ---- noteworthy ----
+  $("largest-table").innerHTML =
+    `<tr><th>Member</th><th>Asset</th><th>Type</th><th class="num">Amount</th><th class="num">Date</th></tr>` +
+    DATA.largest_recent.map((t) =>
+      `<tr><td>${pdot(t.party)}${esc(t.name)}</td>` +
+      `<td class="dim" title="${esc(t.asset)}">${esc(t.ticker || (t.asset.length > 20 ? t.asset.slice(0, 19) + "…" : t.asset))}</td>` +
+      `<td class="dim">${t.type.startsWith("Purchase") ? "Buy" : t.type.startsWith("Sale") ? "Sell" : esc(t.type)}</td>` +
+      `<td class="num">${esc(t.amount)}</td><td class="num dim">${fmtDate(t.date)}</td></tr>`
+    ).join("");
+
+  $("consensus-table").innerHTML =
+    `<tr><th>Ticker</th><th class="num">Members</th><th class="num">D / R / I</th><th class="num">Buys</th><th class="num">Est. volume</th></tr>` +
+    DATA.consensus.map((c) =>
+      `<tr><td><b>${esc(c.ticker)}</b> <span class="dim">${esc(c.asset.length > 18 ? c.asset.slice(0, 17) + "…" : c.asset)}</span></td>` +
+      `<td class="num"><b>${c.members}</b></td><td class="num dim">${c.d} / ${c.r} / ${c.i}</td>` +
+      `<td class="num">${c.trades}</td><td class="num">${fmtMoney(c.est_volume)}</td></tr>`
+    ).join("");
+
+  $("late-table").innerHTML =
+    `<tr><th>Member</th><th>Asset</th><th class="num">Amount</th><th class="num">Traded</th><th class="num">Days to file</th></tr>` +
+    DATA.late_filings.map((t) =>
+      `<tr><td>${pdot(t.party)}${esc(t.name)}</td>` +
+      `<td class="dim" title="${esc(t.asset)}">${esc(t.ticker || (t.asset.length > 16 ? t.asset.slice(0, 15) + "…" : t.asset))}</td>` +
+      `<td class="num">${esc(t.amount)}</td><td class="num dim">${fmtDate(t.date)}</td>` +
+      `<td class="num latechip">${fmtInt(t.days_to_file)}</td></tr>`
+    ).join("");
+
+  $("active-table").innerHTML =
+    `<tr><th>Member</th><th>Seat</th><th class="num">Trades</th><th class="num">Buys / sells</th><th class="num">Est. volume</th></tr>` +
+    DATA.most_active.map((r) =>
+      `<tr><td>${pdot(r.party)}${esc(r.name)}</td><td class="dim">${seat(r)}</td>` +
+      `<td class="num"><b>${fmtInt(r.trades)}</b></td><td class="num dim">${fmtInt(r.buys)} / ${fmtInt(r.sells)}</td>` +
+      `<td class="num">${fmtMoney(r.est_volume)}</td></tr>`
+    ).join("");
+
+  // ---- footer ----
+  $("foot").innerHTML =
+    `<b>Methodology &amp; caveats</b>` +
+    `<ul>` +
+    `<li>Disclosures report dollar <i>ranges</i>, not exact amounts; volumes here use range midpoints and are estimates.</li>` +
+    `<li>Returns are computed per disclosed purchase from the transaction date to the latest available price; "excess" is the return over the market benchmark for the same period. Members do not disclose portfolio weights, so these are not true portfolio returns.</li>` +
+    `<li>Trades include those by spouses and dependent children. Filings may be amended after publication.</li>` +
+    `<li>Only sitting members matched to the <a href="https://github.com/unitedstates/congress-legislators">unitedstates/congress-legislators</a> roster are included; executive-branch (OGE) filers and former members are excluded.</li>` +
+    `<li>Data: <a href="https://github.com/kadoa-org/congress-trading-monitor">kadoa-org/congress-trading-monitor</a> (MIT), aggregating the House Clerk's Financial Disclosure portal and the Senate eFD system. Snapshot generated ${esc(M.generated_at)}.</li>` +
+    `<li>For research and educational purposes only — not investment advice.</li>` +
+    `</ul>`;
+}
+render();
+</script>
